@@ -1,0 +1,94 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "rankjam"
+version = "0.1.0"
+description = "Offline distributed PyTorch protocol verifier & bounded model checker catching silent P2P FIFO tensor swaps, MoE all-to-all split skew, collective mismatches, and rendezvous deadlocks before renting a GPU."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.11"
+authors = [
+    { name = "Krishna Bairagi" },
+]
+keywords = [
+    "pytorch",
+    "distributed-training",
+    "nccl",
+    "pipeline-parallelism",
+    "formal-verification",
+    "model-checking",
+    "deadlock-detection",
+    "moe",
+    "llm",
+    "devtools",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Testing",
+    "Typing :: Typed",
+]
+dependencies = [
+    "pydantic>=2.9.0",
+    "rich>=13.9.0",
+    "typer>=0.12.5",
+]
+
+[project.optional-dependencies]
+torch = [
+    "torch>=2.5.0",
+]
+dev = [
+    "hypothesis>=6.115.0",
+    "mypy>=1.13.0",
+    "pytest>=8.3.0",
+    "ruff>=0.7.0",
+]
+
+[project.scripts]
+rankjam = "rankjam.cli:main"
+rj = "rankjam.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/krishna-bairagi/rankjam"
+Repository = "https://github.com/krishna-bairagi/rankjam"
+Issues = "https://github.com/krishna-bairagi/rankjam/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rankjam"]
+
+[tool.hatch.build.targets.sdist]
+exclude = ["/.pytest_cache", "/.mypy_cache", "/.ruff_cache", "/.hypothesis", "/dist"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["B008", "E501"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+packages = ["rankjam"]
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["torch", "torch.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra -q"

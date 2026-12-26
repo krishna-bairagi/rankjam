@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Set up Python ${{ matrix.python-version }}
+        run: uv python install ${{ matrix.python-version }}
+
+      - name: Sync dependencies (zero-GPU pure Python)
+        run: uv sync --python ${{ matrix.python-version }} --extra dev
+
+      - name: Format & Lint (ruff)
+        run: |
+          uv run --python ${{ matrix.python-version }} ruff format --check src tests
+          uv run --python ${{ matrix.python-version }} ruff check src tests
+
+      - name: Typecheck (mypy strict)
+        run: uv run --python ${{ matrix.python-version }} mypy src
+
+      - name: Run pytest & Hypothesis suite
+        run: uv run --python ${{ matrix.python-version }} pytest -v
+
+      - name: Run CLI demo & 25-case RankBench
+        run: |
+          uv run --python ${{ matrix.python-version }} rankjam demo
+          uv run --python ${{ matrix.python-version }} rankjam bench
+
+      - name: Build sdist & wheel + verify clean runtime install without pytest or torch
+        run: |
+          uv build
+          uv venv .smoke-venv --python ${{ matrix.python-version }}
+          uv pip install --python .smoke-venv/bin/python dist/*.whl
+          .smoke-venv/bin/python -c "import rankjam; from rankjam.bench.suite import run_benchmark; s = run_benchmark(); assert s.failed_cases == 0 and s.total_cases == 25"
+          .smoke-venv/bin/rankjam backends
